@@ -1,7 +1,7 @@
 'use client'
 
 import { Authenticated, Unauthenticated, useMutation, useQuery } from 'convex/react'
-import { ChangeEvent, useRef, useState } from 'react'
+import { ChangeEvent, useEffect, useRef, useState } from 'react'
 import { SignInButton, SignUpButton } from '@clerk/nextjs'
 import { api } from '@/convex/_generated/api'
 import type { Id } from '@/convex/_generated/dataModel'
@@ -44,11 +44,21 @@ function Library() {
   const save = useMutation(api.songs.save)
   const removeSong = useMutation(api.songs.remove)
   const input = useRef<HTMLInputElement>(null)
+  const deleteDialog = useRef<HTMLDialogElement>(null)
   const [status, setStatus] = useState('')
   const [search, setSearch] = useState('')
   const [dragging, setDragging] = useState(false)
   const [view, setView] = useState<'library' | 'mine'>('library')
   const [deletingId, setDeletingId] = useState<Id<'songs'> | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<{ id: Id<'songs'>; title: string } | null>(null)
+  const [deleteError, setDeleteError] = useState('')
+
+  useEffect(() => {
+    const dialog = deleteDialog.current
+    if (!dialog) return
+    if (pendingDelete && !dialog.open) dialog.showModal()
+    if (!pendingDelete && dialog.open) dialog.close()
+  }, [pendingDelete])
 
   async function uploadFile(file?: File) {
     if (!file) return
@@ -72,15 +82,22 @@ function Library() {
   }
 
   function upload(e: ChangeEvent<HTMLInputElement>) { void uploadFile(e.target.files?.[0]) }
-  async function deleteUpload(songId: Id<'songs'>, title: string) {
-    if (!window.confirm(`Delete "${title}" and its listening notes? This cannot be undone.`)) return
-    setDeletingId(songId)
+  function requestDelete(songId: Id<'songs'>, title: string) {
+    setDeleteError('')
+    setPendingDelete({ id: songId, title })
+  }
+
+  async function deleteUpload() {
+    if (!pendingDelete) return
+    setDeletingId(pendingDelete.id)
+    setDeleteError('')
     setStatus('')
     try {
-      await removeSong({ songId })
+      await removeSong({ songId: pendingDelete.id })
       setStatus('Track deleted.')
+      setPendingDelete(null)
     } catch {
-      setStatus('Could not delete this track. Try again.')
+      setDeleteError('The track could not be deleted. Please try again.')
     } finally {
       setDeletingId(null)
     }
@@ -117,10 +134,17 @@ function Library() {
         <div className="tracks-heading"><div className="tracks-title"><h2 id="tracks-title">{view === 'mine' ? 'Your uploads' : 'Tracks'}</h2><span className="track-count">{visibleSongs ? String(visibleSongs.length).padStart(2, '0') : '--'}</span></div>
           {visibleSongs && visibleSongs.length > 0 && <label className="search-box"><span className="search-label">Filter</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Track name" aria-label="Filter tracks by name" /></label>}
         </div>
-        {visibleSongs === undefined ? <div className="loading-state"><span className="loader" /> Loading {view === 'mine' ? 'your uploads' : 'your tracks'}...</div> : visibleSongs.length === 0 ? <div className="empty-state"><p className="empty-index">{view === 'mine' ? 'NO UPLOADS YET' : 'NO TRACKS YET'}</p><h3>{view === 'mine' ? 'Your uploads will show up here.' : 'Start with a mix or a demo.'}</h3><p>{view === 'mine' ? 'Add a track and it will be saved to your personal uploads.' : 'Choose an audio file above. Your listening notes will live with the track.'}</p></div> : filtered?.length === 0 ? <div className="empty-state compact"><h3>No matching tracks.</h3><p>Try a different title.</p></div> : <div className="track-list">{filtered?.map((song, index) => <article className="track-entry" key={song._id}><div className="track-meta"><span className="track-number">{String(index + 1).padStart(2, '0')}</span><h3>{song.title}</h3>{view === 'mine' && <button type="button" className="delete-track" aria-label={deletingId === song._id ? `Deleting ${song.title}` : `Delete ${song.title}`} title={`Delete ${song.title}`} disabled={deletingId === song._id} onClick={() => void deleteUpload(song._id, song.title)}>{deletingId === song._id ? <span className="delete-progress">...</span> : <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2.5 4.5h11M6 4.5V3h4v1.5m2.5 0-.6 9h-6.8l-.6-9M6.5 7v4m3-4v4" /></svg>}</button>}</div>{song.url ? <Waveform url={song.url} songId={song._id} /> : <p className="track-processing">Preparing audio...</p>}</article>)}</div>}
+        {visibleSongs === undefined ? <div className="loading-state"><span className="loader" /> Loading {view === 'mine' ? 'your uploads' : 'your tracks'}...</div> : visibleSongs.length === 0 ? <div className="empty-state"><p className="empty-index">{view === 'mine' ? 'NO UPLOADS YET' : 'NO TRACKS YET'}</p><h3>{view === 'mine' ? 'Your uploads will show up here.' : 'Start with a mix or a demo.'}</h3><p>{view === 'mine' ? 'Add a track and it will be saved to your personal uploads.' : 'Choose an audio file above. Your listening notes will live with the track.'}</p></div> : filtered?.length === 0 ? <div className="empty-state compact"><h3>No matching tracks.</h3><p>Try a different title.</p></div> : <div className="track-list">{filtered?.map((song, index) => <article className="track-entry" key={song._id}><div className="track-meta"><span className="track-number">{String(index + 1).padStart(2, '0')}</span><h3>{song.title}</h3>{view === 'mine' && <button type="button" className="delete-track" aria-label={deletingId === song._id ? `Deleting ${song.title}` : `Delete ${song.title}`} title={`Delete ${song.title}`} disabled={deletingId === song._id} onClick={() => requestDelete(song._id, song.title)}>{deletingId === song._id ? <span className="delete-progress">...</span> : <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2.5 4.5h11M6 4.5V3h4v1.5m2.5 0-.6 9h-6.8l-.6-9M6.5 7v4m3-4v4" /></svg>}</button>}</div>{song.url ? <Waveform url={song.url} songId={song._id} /> : <p className="track-processing">Preparing audio...</p>}</article>)}</div>}
       </section>
       <footer className="page-footer"><span>HAMRO SONG FEEDBACK</span><span>Feedback, kept in time.</span></footer>
       </main>
+      <dialog ref={deleteDialog} className="delete-dialog" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-description" onCancel={(event) => { event.preventDefault(); if (!deletingId) setPendingDelete(null) }} onClick={(event) => { if (event.target === deleteDialog.current && !deletingId) setPendingDelete(null) }}>
+        <p className="delete-dialog-kicker">MY UPLOADS</p>
+        <h2 id="delete-dialog-title">Delete this track?</h2>
+        <p className="delete-dialog-copy" id="delete-dialog-description">You are about to delete <strong>{pendingDelete?.title}</strong>. Its listening notes and audio file will also be removed. This cannot be undone.</p>
+        {deleteError && <p className="delete-dialog-error" role="alert">{deleteError}</p>}
+        <div className="delete-dialog-actions"><button type="button" className="delete-cancel" autoFocus disabled={!!deletingId} onClick={() => setPendingDelete(null)}>Cancel</button><button type="button" className="delete-confirm" disabled={!!deletingId} onClick={() => void deleteUpload()}>{deletingId ? 'Deleting...' : 'Delete track'}</button></div>
+      </dialog>
     </div>
   )
 }

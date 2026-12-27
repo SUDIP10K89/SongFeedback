@@ -115,6 +115,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, label:focus-visible 
 .delete-progress { color: var(--muted-soft); font-size: 10px; }
 .delete-track:hover:not(:disabled) { border-color: #633238; background: #2a1b1e; color: var(--danger); }
 .delete-track:disabled { color: var(--muted-soft); cursor: wait; }
+.delete-dialog { position: fixed; width: min(440px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; margin: auto; padding: 25px; border: 1px solid #414141; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 0 16px 60px rgb(0 0 0 / 55%); }
+.delete-dialog::backdrop { background: rgb(0 0 0 / 72%); }
+.delete-dialog-kicker { margin: 0 0 10px; color: var(--muted-soft); font-size: 9px; font-weight: 700; letter-spacing: .13em; }
+.delete-dialog h2 { margin: 0 0 10px; font-size: 19px; font-weight: 750; letter-spacing: -.02em; }
+.delete-dialog-copy { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.delete-dialog-copy strong { color: var(--ink); font-weight: 700; }
+.delete-dialog-error { margin: 12px 0 0; color: var(--danger); font-size: 11px; }
+.delete-dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 23px; }
+.delete-dialog-actions button { min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; font-size: 10px; font-weight: 700; cursor: pointer; }
+.delete-dialog-actions button:disabled { opacity: .55; cursor: wait; }
+.delete-cancel { background: #303030; color: var(--ink); }
+.delete-cancel:hover:not(:disabled) { background: #414141; }
+.delete-confirm { background: #f3727f; color: #1d080b; }
+.delete-confirm:hover:not(:disabled) { background: #ff8893; }
 .track-processing { margin: 15px 0 0 37px; color: var(--muted); font-size: 10px; }
 .player { padding: 0 0 0 37px; }
 .waveform { min-height: 58px; }
