@@ -3,10 +3,9 @@ import { Suspense } from "react";
 
 export default function SignInPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center">
-      <Suspense>
-        <SignIn />
-      </Suspense>
-    </div>
+    <main className="auth-page">
+      <section className="auth-intro"><p className="eyebrow">GOOD TO HAVE YOU BACK</p><h1>Pick up where<br />you left off.</h1><p>Your tracks and listening notes are waiting in your library.</p></section>
+      <Suspense><SignIn appearance={{ variables: { colorPrimary: '#1ed760', colorBackground: '#181818', borderRadius: '8px' }, elements: { dividerLine: 'auth-divider-line', dividerText: 'auth-divider-text' } }} /></Suspense>
+    </main>
   );
 }
