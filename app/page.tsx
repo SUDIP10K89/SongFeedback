@@ -4,6 +4,7 @@ import { Authenticated, Unauthenticated, useMutation, useQuery } from 'convex/re
 import { ChangeEvent, useRef, useState } from 'react'
 import { SignInButton, SignUpButton } from '@clerk/nextjs'
 import { api } from '@/convex/_generated/api'
+import type { Id } from '@/convex/_generated/dataModel'
 import Waveform from '@/components/Waveform'
 
 export default function Home() {
@@ -41,11 +42,13 @@ function Library() {
   const myUploads = useQuery(api.songs.mine)
   const generateUploadUrl = useMutation(api.songs.generateUploadUrl)
   const save = useMutation(api.songs.save)
+  const removeSong = useMutation(api.songs.remove)
   const input = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState('')
   const [search, setSearch] = useState('')
   const [dragging, setDragging] = useState(false)
   const [view, setView] = useState<'library' | 'mine'>('library')
+  const [deletingId, setDeletingId] = useState<Id<'songs'> | null>(null)
 
   async function uploadFile(file?: File) {
     if (!file) return
@@ -69,6 +72,19 @@ function Library() {
   }
 
   function upload(e: ChangeEvent<HTMLInputElement>) { void uploadFile(e.target.files?.[0]) }
+  async function deleteUpload(songId: Id<'songs'>, title: string) {
+    if (!window.confirm(`Delete "${title}" and its listening notes? This cannot be undone.`)) return
+    setDeletingId(songId)
+    setStatus('')
+    try {
+      await removeSong({ songId })
+      setStatus('Track deleted.')
+    } catch {
+      setStatus('Could not delete this track. Try again.')
+    } finally {
+      setDeletingId(null)
+    }
+  }
   const visibleSongs = view === 'mine' ? myUploads : songs
   const filtered = visibleSongs?.filter((song) => song.title.toLowerCase().includes(search.toLowerCase()))
 
@@ -101,7 +117,7 @@ function Library() {
         <div className="tracks-heading"><div className="tracks-title"><h2 id="tracks-title">{view === 'mine' ? 'Your uploads' : 'Tracks'}</h2><span className="track-count">{visibleSongs ? String(visibleSongs.length).padStart(2, '0') : '--'}</span></div>
           {visibleSongs && visibleSongs.length > 0 && <label className="search-box"><span className="search-label">Filter</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Track name" aria-label="Filter tracks by name" /></label>}
         </div>
-        {visibleSongs === undefined ? <div className="loading-state"><span className="loader" /> Loading {view === 'mine' ? 'your uploads' : 'your tracks'}...</div> : visibleSongs.length === 0 ? <div className="empty-state"><p className="empty-index">{view === 'mine' ? 'NO UPLOADS YET' : 'NO TRACKS YET'}</p><h3>{view === 'mine' ? 'Your uploads will show up here.' : 'Start with a mix or a demo.'}</h3><p>{view === 'mine' ? 'Add a track and it will be saved to your personal uploads.' : 'Choose an audio file above. Your listening notes will live with the track.'}</p></div> : filtered?.length === 0 ? <div className="empty-state compact"><h3>No matching tracks.</h3><p>Try a different title.</p></div> : <div className="track-list">{filtered?.map((song, index) => <article className="track-entry" key={song._id}><div className="track-meta"><span className="track-number">{String(index + 1).padStart(2, '0')}</span><h3>{song.title}</h3></div>{song.url ? <Waveform url={song.url} songId={song._id} /> : <p className="track-processing">Preparing audio...</p>}</article>)}</div>}
+        {visibleSongs === undefined ? <div className="loading-state"><span className="loader" /> Loading {view === 'mine' ? 'your uploads' : 'your tracks'}...</div> : visibleSongs.length === 0 ? <div className="empty-state"><p className="empty-index">{view === 'mine' ? 'NO UPLOADS YET' : 'NO TRACKS YET'}</p><h3>{view === 'mine' ? 'Your uploads will show up here.' : 'Start with a mix or a demo.'}</h3><p>{view === 'mine' ? 'Add a track and it will be saved to your personal uploads.' : 'Choose an audio file above. Your listening notes will live with the track.'}</p></div> : filtered?.length === 0 ? <div className="empty-state compact"><h3>No matching tracks.</h3><p>Try a different title.</p></div> : <div className="track-list">{filtered?.map((song, index) => <article className="track-entry" key={song._id}><div className="track-meta"><span className="track-number">{String(index + 1).padStart(2, '0')}</span><h3>{song.title}</h3>{view === 'mine' && <button type="button" className="delete-track" aria-label={deletingId === song._id ? `Deleting ${song.title}` : `Delete ${song.title}`} title={`Delete ${song.title}`} disabled={deletingId === song._id} onClick={() => void deleteUpload(song._id, song.title)}>{deletingId === song._id ? <span className="delete-progress">...</span> : <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2.5 4.5h11M6 4.5V3h4v1.5m2.5 0-.6 9h-6.8l-.6-9M6.5 7v4m3-4v4" /></svg>}</button>}</div>{song.url ? <Waveform url={song.url} songId={song._id} /> : <p className="track-processing">Preparing audio...</p>}</article>)}</div>}
       </section>
       <footer className="page-footer"><span>HAMRO SONG FEEDBACK</span><span>Feedback, kept in time.</span></footer>
       </main>

@@ -110,6 +110,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, label:focus-visible 
 .track-meta { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
 .track-number { width: 25px; color: var(--muted-soft); font-size: 9px; font-variant-numeric: tabular-nums; }
 .track-meta h3 { overflow: hidden; margin: 0; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.delete-track { width: 30px; height: 30px; display: grid; place-items: center; margin-left: auto; padding: 0; border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+.delete-track svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.4; }
+.delete-progress { color: var(--muted-soft); font-size: 10px; }
+.delete-track:hover:not(:disabled) { border-color: #633238; background: #2a1b1e; color: var(--danger); }
+.delete-track:disabled { color: var(--muted-soft); cursor: wait; }
 .track-processing { margin: 15px 0 0 37px; color: var(--muted); font-size: 10px; }
 .player { padding: 0 0 0 37px; }
 .waveform { min-height: 58px; }

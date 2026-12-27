@@ -48,3 +48,26 @@ export const mine = query({
     )
   },
 })
+
+export const remove = mutation({
+  args: { songId: v.id('songs') },
+  handler: async (ctx, { songId }) => {
+    const user = await requireUser(ctx)
+    const song = await ctx.db.get('songs', songId)
+    if (!song) throw new Error('Track not found')
+    if (song.ownerId !== user.tokenIdentifier) {
+      throw new Error('You can only delete tracks you uploaded')
+    }
+
+    const comments = await ctx.db
+      .query('comments')
+      .withIndex('by_song', (q) => q.eq('songId', songId))
+      .collect()
+    for (const comment of comments) {
+      await ctx.db.delete('comments', comment._id)
+    }
+
+    await ctx.storage.delete(song.fileId)
+    await ctx.db.delete('songs', songId)
+  },
+})
