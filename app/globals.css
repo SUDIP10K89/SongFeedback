@@ -150,11 +150,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, label:focus-visible 
 .comment-submit:disabled { color: #777; cursor: default; }
 .notes-list { margin: 14px 0 0; border-top: 1px solid #292929; }
 .notes-heading { display: flex; justify-content: space-between; padding: 10px 0 2px; color: var(--muted-soft); font-size: 8px; font-weight: 700; letter-spacing: .12em; }
-.note-item { width: 100%; display: grid; grid-template-columns: 60px 1fr; gap: 10px; padding: 9px 0; border: 0; border-top: 1px solid #242424; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
-.note-item:hover .note-time { color: var(--green); }
+.note-item { width: 100%; display: flex; align-items: center; gap: 8px; padding: 0; border-top: 1px solid #242424; }
+.note-jump { min-width: 0; flex: 1; display: grid; grid-template-columns: 60px 1fr; gap: 10px; padding: 9px 0; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.note-jump:hover .note-time { color: var(--green); }
 .note-time { color: var(--muted); font-size: 9px; font-variant-numeric: tabular-nums; }
 .note-body { display: flex; flex-direction: column; gap: 2px; color: #d0d0d0; font-size: 10px; line-height: 1.5; }
 .note-body b { color: var(--ink); font-size: 9px; }
+.comment-delete { width: 28px; height: 28px; flex: 0 0 28px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--muted-soft); cursor: pointer; }
+.comment-delete:hover { border-color: #633238; background: #2a1b1e; color: var(--danger); }
+.comment-delete svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.4; }
 .empty-state, .loading-state { min-height: 145px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 22px 16px; border-radius: 6px; background: var(--surface); }
 .empty-index { margin: 0 0 9px; color: var(--muted-soft); font-size: 8px; font-weight: 700; letter-spacing: .13em; }
 .empty-state h3 { margin: 0 0 5px; font-size: 15px; font-weight: 700; }
