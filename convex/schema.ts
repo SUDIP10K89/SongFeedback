@@ -6,7 +6,7 @@ export default defineSchema({
         title: v.string(),
         fileId : v.id('_storage'),
         ownerId : v.string(),
-    }),
+    }).index('by_owner', ['ownerId']),
     comments: defineTable({
     songId: v.id('songs'),
     time: v.number(),

@@ -38,12 +38,14 @@ export default function Home() {
 
 function Library() {
   const songs = useQuery(api.songs.list)
+  const myUploads = useQuery(api.songs.mine)
   const generateUploadUrl = useMutation(api.songs.generateUploadUrl)
   const save = useMutation(api.songs.save)
   const input = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState('')
   const [search, setSearch] = useState('')
   const [dragging, setDragging] = useState(false)
+  const [view, setView] = useState<'library' | 'mine'>('library')
 
   async function uploadFile(file?: File) {
     if (!file) return
@@ -67,22 +69,24 @@ function Library() {
   }
 
   function upload(e: ChangeEvent<HTMLInputElement>) { void uploadFile(e.target.files?.[0]) }
-  const filtered = songs?.filter((song) => song.title.toLowerCase().includes(search.toLowerCase()))
+  const visibleSongs = view === 'mine' ? myUploads : songs
+  const filtered = visibleSongs?.filter((song) => song.title.toLowerCase().includes(search.toLowerCase()))
 
   return (
     <div className="workspace">
       <aside className="sidebar">
         <p className="sidebar-label">YOUR SPACE</p>
         <nav className="sidebar-nav" aria-label="Workspace">
-          <a className="sidebar-link active" href="#tracks">Your library</a>
+          <button type="button" className={`sidebar-link${view === 'library' ? ' active' : ''}`} aria-current={view === 'library' ? 'page' : undefined} onClick={() => { setView('library'); setSearch('') }}>Library</button>
+          <button type="button" className={`sidebar-link${view === 'mine' ? ' active' : ''}`} aria-current={view === 'mine' ? 'page' : undefined} onClick={() => { setView('mine'); setSearch('') }}>My uploads</button>
           <a className="sidebar-link" href="#add-track">Add a track</a>
         </nav>
-        <p className="sidebar-foot">{songs ? `${songs.length} ${songs.length === 1 ? 'track' : 'tracks'}` : 'Loading library'}</p>
+        <p className="sidebar-foot">{visibleSongs ? `${visibleSongs.length} ${visibleSongs.length === 1 ? 'track' : 'tracks'}` : 'Loading library'}</p>
       </aside>
       <main className="library-shell">
       <section className="library-heading">
-        <div><p className="eyebrow">YOUR WORKSPACE</p><h1>Library</h1></div>
-        <p className="library-description">Listen back. Leave a note at the moment it matters.</p>
+        <div><p className="eyebrow">{view === 'mine' ? 'UPLOADED BY YOU' : 'YOUR WORKSPACE'}</p><h1>{view === 'mine' ? 'My uploads' : 'Library'}</h1></div>
+        <p className="library-description">{view === 'mine' ? 'The tracks you have added to Hamro Song Feedback.' : 'Listen back. Leave a note at the moment it matters.'}</p>
       </section>
 
       <section id="add-track" className={`upload-strip${dragging ? ' is-dragging' : ''}`} onDragOver={(e) => { e.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)} onDrop={(e) => { e.preventDefault(); setDragging(false); void uploadFile(e.dataTransfer.files[0]) }}>
@@ -94,10 +98,10 @@ function Library() {
       <p className={`upload-status${status.includes('failed') || status.includes('Choose an audio') ? ' status-error' : ''}`} role="status">{status}</p>
 
       <section className="tracks-section" id="tracks" aria-labelledby="tracks-title">
-        <div className="tracks-heading"><div className="tracks-title"><h2 id="tracks-title">Tracks</h2><span className="track-count">{songs ? String(songs.length).padStart(2, '0') : '--'}</span></div>
-          {songs && songs.length > 0 && <label className="search-box"><span className="search-label">Filter</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Track name" aria-label="Filter tracks by name" /></label>}
+        <div className="tracks-heading"><div className="tracks-title"><h2 id="tracks-title">{view === 'mine' ? 'Your uploads' : 'Tracks'}</h2><span className="track-count">{visibleSongs ? String(visibleSongs.length).padStart(2, '0') : '--'}</span></div>
+          {visibleSongs && visibleSongs.length > 0 && <label className="search-box"><span className="search-label">Filter</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Track name" aria-label="Filter tracks by name" /></label>}
         </div>
-        {songs === undefined ? <div className="loading-state"><span className="loader" /> Loading your tracks...</div> : songs.length === 0 ? <div className="empty-state"><p className="empty-index">NO TRACKS YET</p><h3>Start with a mix or a demo.</h3><p>Choose an audio file above. Your listening notes will live with the track.</p></div> : filtered?.length === 0 ? <div className="empty-state compact"><h3>No matching tracks.</h3><p>Try a different title.</p></div> : <div className="track-list">{filtered?.map((song, index) => <article className="track-entry" key={song._id}><div className="track-meta"><span className="track-number">{String(index + 1).padStart(2, '0')}</span><h3>{song.title}</h3></div>{song.url ? <Waveform url={song.url} songId={song._id} /> : <p className="track-processing">Preparing audio...</p>}</article>)}</div>}
+        {visibleSongs === undefined ? <div className="loading-state"><span className="loader" /> Loading {view === 'mine' ? 'your uploads' : 'your tracks'}...</div> : visibleSongs.length === 0 ? <div className="empty-state"><p className="empty-index">{view === 'mine' ? 'NO UPLOADS YET' : 'NO TRACKS YET'}</p><h3>{view === 'mine' ? 'Your uploads will show up here.' : 'Start with a mix or a demo.'}</h3><p>{view === 'mine' ? 'Add a track and it will be saved to your personal uploads.' : 'Choose an audio file above. Your listening notes will live with the track.'}</p></div> : filtered?.length === 0 ? <div className="empty-state compact"><h3>No matching tracks.</h3><p>Try a different title.</p></div> : <div className="track-list">{filtered?.map((song, index) => <article className="track-entry" key={song._id}><div className="track-meta"><span className="track-number">{String(index + 1).padStart(2, '0')}</span><h3>{song.title}</h3></div>{song.url ? <Waveform url={song.url} songId={song._id} /> : <p className="track-processing">Preparing audio...</p>}</article>)}</div>}
       </section>
       <footer className="page-footer"><span>HAMRO SONG FEEDBACK</span><span>Feedback, kept in time.</span></footer>
       </main>

@@ -33,3 +33,18 @@ export const list = query({
     )
   },
 })
+
+export const mine = query({
+  args: {},
+  handler: async (ctx) => {
+    const user = await requireUser(ctx)
+    const songs = await ctx.db
+      .query('songs')
+      .withIndex('by_owner', (q) => q.eq('ownerId', user.tokenIdentifier))
+      .order('desc')
+      .collect()
+    return Promise.all(
+      songs.map(async (song) => ({ ...song, url: await ctx.storage.getUrl(song.fileId) })),
+    )
+  },
+})
